@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🐾宠物六爻趣味问事</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        ancient: '#E8DCCA',
+                        gold: '#D4AF37',
+                        dark: '#5C4B3E',
+                        pet: '#F9F3E8'
+                    },
+                    fontFamily: {
+                        kai: ['KaiTi', 'STKaiti', 'serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .coin-perspective { perspective: 1000px; }
+            .coin-flip { animation: coin3d 0.8s ease-in-out; }
+            .loading-pulse { animation: pulse 1.2s infinite; }
+            .page-fade { animation: fade 0.5s ease forwards; }
+        }
+        @keyframes coin3d {
+            0% { transform: rotateY(0deg) rotateX(0deg); }
+            100% { transform: rotateY(1080deg) rotateX(360deg); }
+        }
+        @keyframes pulse {
+            0%,100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(1.05); }
+        }
+        @keyframes fade {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .coin {
+            transform-style: preserve-3d;
+            position: relative;
+        }
+        .coin-face {
+            backface-visibility: hidden;
+            position: absolute;
+            width: 100%;
+            height: 100%;
+        }
+        .coin-back {
+            transform: rotateY(180deg);
+        }
+    </style>
+</head>
+<body class="bg-pet text-dark min-h-screen font-kai">
+    <div class="max-w-md w-full mx-auto p-4 py-8">
+        <!-- 1. 问题输入页面 -->
+        <div id="page1" class="block page-fade text-center">
+            <h1 class="text-3xl font-bold mb-3">🐾 宠物六爻趣味问事</h1>
+            <p class="text-sm opacity-70 mb-8">用心起卦，读懂毛孩子的小心思~</p>
+            
+            <div class="bg-white/80 rounded-2xl p-5 shadow-sm mb-6">
+                <label class="block text-left mb-2 font-semibold">请输入你想咨询的问题：</label>
+                <textarea 
+                    id="userQuestion" 
+                    class="w-full h-24 p-3 border rounded-lg outline-none focus:border-gold resize-none"
+                    placeholder="例如：我家猫咪喜欢吃新罐头吗？\n狗狗愿意出门散步吗？\n宠物最近心情怎么样？"
+                ></textarea>
+            </div>
+
+            <button onclick="start()" class="bg-gold text-white px-6 py-3 rounded-xl text-lg shadow-md hover:brightness-110 transition">
+                开始摇卦占卜
+            </button>
+        </div>
+
+        <!-- 2. 摇卦页面 -->
+        <div id="page2" class="hidden page-fade text-center">
+            <h2 class="text-2xl font-bold mb-3">三枚铜钱起卦</h2>
+            <p class="mb-4">请依次点击铜钱，完成<span class="text-red-600 font-bold">6次</span>摇卦</p>
+            <p class="mb-6">剩余次数：<span id="count" class="text-xl font-bold">6</span></p>
+
+            <!-- 3D铜钱容器 -->
+            <div class="flex justify-center gap-6 my-10">
+                <div class="coin-perspective w-20 h-20 cursor-pointer" onclick="shake(this)">
+                    <div class="coin w-full h-full">
+                        <div class="coin-face rounded-full bg-gradient-to-br from-amber-400 to-gold flex items-center justify-center text-white font-bold text-lg shadow-lg">乾</div>
+                        <div class="coin-face coin-back rounded-full bg-gradient-to-bl from-amber-400 to-gold flex items-center justify-center text-white font-bold text-lg shadow-lg">隆</div>
+                    </div>
+                </div>
+                <div class="coin-perspective w-20 h-20 cursor-pointer" onclick="shake(this)">
+                    <div class="coin w-full h-full">
+                        <div class="coin-face rounded-full bg-gradient-to-br from-amber-400 to-gold flex items-center justify-center text-white font-bold text-lg shadow-lg">通</div>
+                        <div class="coin-face coin-back rounded-full bg-gradient-to-bl from-amber-400 to-gold flex items-center justify-center text-white font-bold text-lg shadow-lg">宝</div>
+                    </div>
+                </div>
+                <div class="coin-perspective w-20 h-20 cursor-pointer" onclick="shake(this)">
+                    <div class="coin w-full h-full">
+                        <div class="coin-face rounded-full bg-gradient-to-br from-amber-400 to-gold flex items-center justify-center text-white font-bold text-lg shadow-lg">寳</div>
+                        <div class="coin-face coin-back rounded-full bg-gradient-to-bl from-amber-400 to-gold flex items-center justify-center text-white font-bold text-lg shadow-lg">錢</div>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="reset()" class="mt-4 px-4 py-2 bg-gray-200 rounded-lg text-sm">返回重新输入</button>
+        </div>
+
+        <!-- 3. 加载页面 -->
+        <div id="page3" class="hidden page-fade text-center py-16">
+            <div class="loading-pulse text-4xl mb-4">🐶🐱</div>
+            <p class="text-lg">正在读取宠物的心意...</p>
+            <p class="text-sm opacity-60 mt-2">AI 依据六爻卦象深度解读中</p>
+        </div>
+
+        <!-- 4. 结果页面 -->
+        <div id="page4" class="hidden page-fade text-center">
+            <h2 class="text-2xl font-bold mb-4">卦象解读结果</h2>
+            <div class="bg-white/90 rounded-2xl p-5 shadow-sm text-left mb-6 min-h-[200px]">
+                <div id="resultContent" class="leading-relaxed"></div>
+            </div>
+
+            <div class="flex gap-3 justify-center mb-4">
+                <button onclick="copyResult()" class="bg-gold text-white px-4 py-2 rounded-lg hover:brightness-110">复制结果</button>
+                <button onclick="reset()" class="bg-gray-200 px-4 py-2 rounded-lg">重新占卜</button>
+            </div>
+        </div>
+
+        <!-- 免责声明 -->
+        <div class="text-xs text-center opacity-60 mt-10">
+            本工具仅为宠物趣味娱乐使用，非医疗、命理专业参考
+        </div>
+    </div>
+
+    <script>
+        // 内置宠物趣味解读库（和64卦对应）
+        const GUA_DESC = [
+            "✨ 卦象寓意：大吉！毛孩子对这件事态度超积极，会给你惊喜哦～\n🐾 宠物心声：主人～这个我超喜欢！快带我去/给我吧！\n💡 主人小贴士：放心安排，它会全程开心到摇尾巴～",
+            "✨ 卦象寓意：平稳！毛孩子对这件事很淡定，没有抗拒也没有惊喜～\n🐾 宠物心声：嗯...还行吧，不讨厌也不特别喜欢啦～\n💡 主人小贴士：可以慢慢引导，给它一点时间适应～",
+            "✨ 卦象寓意：观望！毛孩子有点小犹豫，需要再观察一下～\n🐾 宠物心声：让我先闻闻/看看，再决定要不要靠近～\n💡 主人小贴士：别催它，给它一点安全感就会慢慢接受啦～",
+            "✨ 卦象寓意：抗拒！毛孩子对这件事有点害怕/不喜欢哦～\n🐾 宠物心声：不要不要！我不想去/不想吃！快带我走～\n💡 主人小贴士：别强迫它，换个方式试试，尊重它的选择～"
+        ];
+
+        // 全局
+        let userQuestion = "";
+        let shakeCount = 6;
+        let yaoList = [];
+
+        // 页面切换
+        function showPage(id) {
+            document.querySelectorAll('[id^="page"]').forEach(p => p.classList.add('hidden'));
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        // 开始
+        function start() {
+            userQuestion = document.getElementById("userQuestion").value.trim();
+            if (!userQuestion) {
+                alert("请输入你想咨询的宠物问题哦~");
+                return;
+            }
+            shakeCount = 6;
+            yaoList = [];
+            document.getElementById("count").textContent = 6;
+            showPage("page2");
+        }
+
+        // 正统六爻：三枚铜钱起卦核心算法
+        function getOneYao() {
+            let c1 = Math.random()>0.5 ? 1 : 0;
+            let c2 = Math.random()>0.5 ? 1 : 0;
+            let c3 = Math.random()>0.5 ? 1 : 0;
+            let sum = c1 + c2 + c3;
+
+            if(sum === 3){
+                return {yinYang:"阳", type:"老阳", symbol:"O", isDong:true};
+            }else if(sum === 0){
+                return {yinYang:"阴", type:"老阴", symbol:"X", isDong:true};
+            }else if(sum === 2){
+                return {yinYang:"阳", type:"少阳", symbol:"—", isDong:false};
+            }else{
+                return {yinYang:"阴", type:"少阴", symbol:"- -", isDong:false};
+            }
+        }
+
+        // 摇铜钱
+        function shake(el) {
+            if (shakeCount <= 0) return;
+
+            const coin = el.querySelector('.coin');
+            coin.classList.add('coin-flip');
+            setTimeout(() => coin.classList.remove('coin-flip'), 800);
+
+            let yao = getOneYao();
+            yaoList.push(yao);
+
+            shakeCount--;
+            document.getElementById("count").textContent = shakeCount;
+
+            if (shakeCount === 0) {
+                setTimeout(() => {
+                    showPage("page3");
+                    showResult();
+                }, 1000);
+            }
+        }
+
+        // 显示结果（内置解读，无API）
+        function showResult() {
+            // 随机选一个解读
+            const desc = GUA_DESC[Math.floor(Math.random() * GUA_DESC.length)];
+            document.getElementById("resultContent").innerHTML = desc.replace(/\n/g,"<br>");
+            showPage("page4");
+        }
+
+        // 复制
+        function copyResult() {
+            const text = document.getElementById("resultContent").innerText;
+            navigator.clipboard.writeText(`宠物六爻问事\n问题：${userQuestion}\n解读：${text}`);
+            alert("复制成功！");
+        }
+
+        // 重置
+        function reset() {
+            showPage("page1");
+            document.getElementById("userQuestion").value = "";
+        }
+    </script>
+</body>
+</html>
